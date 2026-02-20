@@ -3,8 +3,8 @@ from tradingagents.default_config import DEFAULT_CONFIG
 
 config = DEFAULT_CONFIG.copy()
 config["llm_provider"] = "ollama"
-config["deep_think_llm"] = "mychen76/Fin-R1:Q5"
-config["quick_think_llm"] = "mychen76/Fin-R1:Q5"
+config["deep_think_llm"] = "llama-open-finance:q8_0"
+config["quick_think_llm"] = "llama-open-finance:q8_0"
 config["max_debate_rounds"] = 1
 config["max_risk_discuss_rounds"] = 1
 
