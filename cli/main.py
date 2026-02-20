@@ -29,6 +29,7 @@ from cli.models import AnalystType
 from cli.utils import *
 from cli.announcements import fetch_announcements, display_announcements
 from cli.stats_handler import StatsCallbackHandler
+from cli.translate import translate_report_to_thai
 
 console = Console()
 
@@ -896,6 +897,90 @@ def format_tool_args(args, max_length=80) -> str:
         return result[:max_length - 3] + "..."
     return result
 
+def _handle_thai_translation(final_state: dict, ticker: str, save_path: Path | None):
+    """Prompt the user to generate a Thai-translated report and, if accepted, do so.
+
+    Args:
+        final_state: The LangGraph final state dict containing the full report content.
+        ticker: Ticker symbol used in the Thai report header.
+        save_path: Directory where complete_report.md was saved, or None if the
+                   report was not saved to disk in this session.
+    """
+    translate_choice = typer.prompt(
+        "\nGenerate Thai translation report?", default="Y"
+    ).strip().upper()
+
+    if translate_choice not in ("Y", "YES", ""):
+        return
+
+    # --- Model selection -------------------------------------------------
+    console.print(
+        Panel(
+            "[bold]Translation Model[/bold]\n"
+            "[dim]Select an Ollama model to translate the report to Thai[/dim]",
+            border_style="cyan",
+            padding=(1, 2),
+        )
+    )
+
+    model_name = select_translation_model()
+    if not model_name:
+        console.print(
+            "[red]No translation model selected or Ollama is unavailable. "
+            "Skipping translation.[/red]"
+        )
+        return
+
+    # --- Build source report text ----------------------------------------
+    # Re-use the in-memory final_report assembled by message_buffer so we
+    # don't need to re-read the file from disk.
+    report_text = message_buffer.final_report
+    if not report_text:
+        console.print("[yellow]No report content available to translate.[/yellow]")
+        return
+
+    # --- Translate with spinner -------------------------------------------
+    translated: str | None = None
+    try:
+        with console.status(
+            f"[cyan]Translating report to Thai using [bold]{model_name}[/bold]...[/cyan]",
+            spinner="dots",
+        ):
+            translated = translate_report_to_thai(
+                report_content=report_text,
+                model_name=model_name,
+                ticker=ticker,
+            )
+    except OSError as exc:
+        console.print(
+            f"[red]Error: Cannot reach Ollama at localhost:11434. "
+            f"Skipping translation.\n({exc})[/red]"
+        )
+        return
+    except TimeoutError:
+        console.print("[yellow]Translation timed out. Skipping.[/yellow]")
+        return
+    except (KeyError, IndexError, ValueError) as exc:
+        console.print(
+            f"[red]Unexpected response from Ollama. Skipping translation.\n({exc})[/red]"
+        )
+        return
+
+    # --- Save output file -------------------------------------------------
+    if save_path is not None:
+        out_dir = save_path
+    else:
+        out_dir = Path.cwd() / "reports"
+        out_dir.mkdir(parents=True, exist_ok=True)
+
+    out_file = out_dir / "complete_report_th.md"
+    try:
+        out_file.write_text(translated, encoding="utf-8")
+        console.print(f"\n[green]✓ Thai report saved:[/green] {out_file.resolve()}")
+    except OSError as exc:
+        console.print(f"[red]Error saving Thai report: {exc}[/red]")
+
+
 def run_analysis():
     # First get all user selections
     selections = get_user_selections()
@@ -1145,6 +1230,7 @@ def run_analysis():
     console.print("\n[bold cyan]Analysis Complete![/bold cyan]\n")
 
     # Prompt to save report
+    save_path: Path | None = None
     save_choice = typer.prompt("Save report?", default="Y").strip().upper()
     if save_choice in ("Y", "YES", ""):
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -1165,6 +1251,9 @@ def run_analysis():
     display_choice = typer.prompt("\nDisplay full report on screen?", default="Y").strip().upper()
     if display_choice in ("Y", "YES", ""):
         display_complete_report(final_state)
+
+    # Prompt to generate Thai translation
+    _handle_thai_translation(final_state, selections["ticker"], save_path)
 
 
 @app.command()

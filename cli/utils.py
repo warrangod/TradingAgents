@@ -323,6 +323,41 @@ def ask_openai_reasoning_effort() -> str:
     ).ask()
 
 
+def select_translation_model() -> Optional[str]:
+    """Select an Ollama model for Thai translation.
+
+    Fetches the model list dynamically from the local Ollama server using the
+    same helper used for analysis model selection.
+
+    Returns:
+        The selected model name string, or None if Ollama is unreachable,
+        has no models, or the user cancels the prompt.
+    """
+    options = _get_ollama_models()
+
+    # _get_ollama_models returns a sentinel entry when nothing is available.
+    if not options or options[0][1] == "":
+        return None
+
+    choice = questionary.select(
+        "Select Your [Translation LLM Model]:",
+        choices=[
+            questionary.Choice(display, value=value)
+            for display, value in options
+        ],
+        instruction="\n- Use arrow keys to navigate\n- Press Enter to select",
+        style=questionary.Style(
+            [
+                ("selected", "fg:cyan noinherit"),
+                ("highlighted", "fg:cyan noinherit"),
+                ("pointer", "fg:cyan noinherit"),
+            ]
+        ),
+    ).ask()
+
+    return choice  # None if the user cancels (Ctrl-C / ESC)
+
+
 def ask_gemini_thinking_config() -> str | None:
     """Ask for Gemini thinking configuration.
 
