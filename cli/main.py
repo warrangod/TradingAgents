@@ -25,6 +25,7 @@ from rich.rule import Rule
 
 from tradingagents.graph.trading_graph import TradingAgentsGraph
 from tradingagents.default_config import DEFAULT_CONFIG
+from tradingagents.agents.utils.agent_utils import strip_think_tags
 from cli.models import AnalystType
 from cli.utils import *
 from cli.announcements import fetch_announcements, display_announcements
@@ -624,20 +625,24 @@ def save_report_to_disk(final_state, ticker: str, save_path: Path):
     analyst_parts = []
     if final_state.get("market_report"):
         analysts_dir.mkdir(exist_ok=True)
-        (analysts_dir / "market.md").write_text(final_state["market_report"])
-        analyst_parts.append(("Market Analyst", final_state["market_report"]))
+        cleaned = strip_think_tags(final_state["market_report"])
+        (analysts_dir / "market.md").write_text(cleaned)
+        analyst_parts.append(("Market Analyst", cleaned))
     if final_state.get("sentiment_report"):
         analysts_dir.mkdir(exist_ok=True)
-        (analysts_dir / "sentiment.md").write_text(final_state["sentiment_report"])
-        analyst_parts.append(("Social Analyst", final_state["sentiment_report"]))
+        cleaned = strip_think_tags(final_state["sentiment_report"])
+        (analysts_dir / "sentiment.md").write_text(cleaned)
+        analyst_parts.append(("Social Analyst", cleaned))
     if final_state.get("news_report"):
         analysts_dir.mkdir(exist_ok=True)
-        (analysts_dir / "news.md").write_text(final_state["news_report"])
-        analyst_parts.append(("News Analyst", final_state["news_report"]))
+        cleaned = strip_think_tags(final_state["news_report"])
+        (analysts_dir / "news.md").write_text(cleaned)
+        analyst_parts.append(("News Analyst", cleaned))
     if final_state.get("fundamentals_report"):
         analysts_dir.mkdir(exist_ok=True)
-        (analysts_dir / "fundamentals.md").write_text(final_state["fundamentals_report"])
-        analyst_parts.append(("Fundamentals Analyst", final_state["fundamentals_report"]))
+        cleaned = strip_think_tags(final_state["fundamentals_report"])
+        (analysts_dir / "fundamentals.md").write_text(cleaned)
+        analyst_parts.append(("Fundamentals Analyst", cleaned))
     if analyst_parts:
         content = "\n\n".join(f"### {name}\n{text}" for name, text in analyst_parts)
         sections.append(f"## I. Analyst Team Reports\n\n{content}")
@@ -649,16 +654,19 @@ def save_report_to_disk(final_state, ticker: str, save_path: Path):
         research_parts = []
         if debate.get("bull_history"):
             research_dir.mkdir(exist_ok=True)
-            (research_dir / "bull.md").write_text(debate["bull_history"])
-            research_parts.append(("Bull Researcher", debate["bull_history"]))
+            cleaned = strip_think_tags(debate["bull_history"])
+            (research_dir / "bull.md").write_text(cleaned)
+            research_parts.append(("Bull Researcher", cleaned))
         if debate.get("bear_history"):
             research_dir.mkdir(exist_ok=True)
-            (research_dir / "bear.md").write_text(debate["bear_history"])
-            research_parts.append(("Bear Researcher", debate["bear_history"]))
+            cleaned = strip_think_tags(debate["bear_history"])
+            (research_dir / "bear.md").write_text(cleaned)
+            research_parts.append(("Bear Researcher", cleaned))
         if debate.get("judge_decision"):
             research_dir.mkdir(exist_ok=True)
-            (research_dir / "manager.md").write_text(debate["judge_decision"])
-            research_parts.append(("Research Manager", debate["judge_decision"]))
+            cleaned = strip_think_tags(debate["judge_decision"])
+            (research_dir / "manager.md").write_text(cleaned)
+            research_parts.append(("Research Manager", cleaned))
         if research_parts:
             content = "\n\n".join(f"### {name}\n{text}" for name, text in research_parts)
             sections.append(f"## II. Research Team Decision\n\n{content}")
@@ -667,8 +675,9 @@ def save_report_to_disk(final_state, ticker: str, save_path: Path):
     if final_state.get("trader_investment_plan"):
         trading_dir = save_path / "3_trading"
         trading_dir.mkdir(exist_ok=True)
-        (trading_dir / "trader.md").write_text(final_state["trader_investment_plan"])
-        sections.append(f"## III. Trading Team Plan\n\n### Trader\n{final_state['trader_investment_plan']}")
+        cleaned = strip_think_tags(final_state["trader_investment_plan"])
+        (trading_dir / "trader.md").write_text(cleaned)
+        sections.append(f"## III. Trading Team Plan\n\n### Trader\n{cleaned}")
 
     # 4. Risk Management
     if final_state.get("risk_debate_state"):
@@ -677,16 +686,19 @@ def save_report_to_disk(final_state, ticker: str, save_path: Path):
         risk_parts = []
         if risk.get("aggressive_history"):
             risk_dir.mkdir(exist_ok=True)
-            (risk_dir / "aggressive.md").write_text(risk["aggressive_history"])
-            risk_parts.append(("Aggressive Analyst", risk["aggressive_history"]))
+            cleaned = strip_think_tags(risk["aggressive_history"])
+            (risk_dir / "aggressive.md").write_text(cleaned)
+            risk_parts.append(("Aggressive Analyst", cleaned))
         if risk.get("conservative_history"):
             risk_dir.mkdir(exist_ok=True)
-            (risk_dir / "conservative.md").write_text(risk["conservative_history"])
-            risk_parts.append(("Conservative Analyst", risk["conservative_history"]))
+            cleaned = strip_think_tags(risk["conservative_history"])
+            (risk_dir / "conservative.md").write_text(cleaned)
+            risk_parts.append(("Conservative Analyst", cleaned))
         if risk.get("neutral_history"):
             risk_dir.mkdir(exist_ok=True)
-            (risk_dir / "neutral.md").write_text(risk["neutral_history"])
-            risk_parts.append(("Neutral Analyst", risk["neutral_history"]))
+            cleaned = strip_think_tags(risk["neutral_history"])
+            (risk_dir / "neutral.md").write_text(cleaned)
+            risk_parts.append(("Neutral Analyst", cleaned))
         if risk_parts:
             content = "\n\n".join(f"### {name}\n{text}" for name, text in risk_parts)
             sections.append(f"## IV. Risk Management Team Decision\n\n{content}")
@@ -695,8 +707,9 @@ def save_report_to_disk(final_state, ticker: str, save_path: Path):
         if risk.get("judge_decision"):
             portfolio_dir = save_path / "5_portfolio"
             portfolio_dir.mkdir(exist_ok=True)
-            (portfolio_dir / "decision.md").write_text(risk["judge_decision"])
-            sections.append(f"## V. Portfolio Manager Decision\n\n### Portfolio Manager\n{risk['judge_decision']}")
+            cleaned = strip_think_tags(risk["judge_decision"])
+            (portfolio_dir / "decision.md").write_text(cleaned)
+            sections.append(f"## V. Portfolio Manager Decision\n\n### Portfolio Manager\n{cleaned}")
 
     # Write consolidated report
     header = f"# Trading Analysis Report: {ticker}\n\nGenerated: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"

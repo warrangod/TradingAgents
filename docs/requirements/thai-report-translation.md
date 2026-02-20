@@ -91,6 +91,7 @@ Translated to Thai by: <model_name>
 ```
 You are a professional financial translator specializing in Thai language.
 Translate the following financial analysis report from English to Thai.
+Strictly following the rules below and return only the translated text.
 
 Rules:
 - Translate all narrative text to natural, professional Thai.

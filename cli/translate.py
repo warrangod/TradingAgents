@@ -20,8 +20,8 @@ TRANSLATION_SYSTEM_PROMPT = (
     ' "bearish", "P/E ratio") may be kept in English.'
 )
 
-# Approximate word threshold above which the report is split by section.
-_SPLIT_WORD_THRESHOLD = 6000
+_SOFT_WORD_LIMIT = 2000  # merge small blocks up to this
+_HARD_WORD_LIMIT = 4000  # force-split blocks exceeding this
 
 
 def _ollama_translate(
@@ -58,23 +58,103 @@ def _ollama_translate(
     return content
 
 
-def _split_by_sections(content: str) -> list[str]:
-    """Split a Markdown report at top-level '## ' headings."""
+def _split_at_headings(content: str) -> list[str]:
+    """Split Markdown at heading lines, respecting fenced code blocks.
+
+    Every heading line (``^#{1,6} ``) starts a new block **unless** it
+    appears inside a fenced code block (triple-backtick).
+    """
     lines = content.splitlines(keepends=True)
-    sections: list[str] = []
+    blocks: list[str] = []
     current: list[str] = []
+    in_fence = False
 
     for line in lines:
-        if line.startswith("## ") and current:
-            sections.append("".join(current))
-            current = [line]
-        else:
+        stripped = line.lstrip()
+        # Toggle fenced code block state
+        if stripped.startswith("```"):
+            in_fence = not in_fence
             current.append(line)
+            continue
+
+        # Start a new block at headings (only outside code fences)
+        if not in_fence and stripped and stripped[0] == "#":
+            # Check it is a real ATX heading: 1-6 '#' followed by a space
+            hashes = 0
+            for ch in stripped:
+                if ch == "#":
+                    hashes += 1
+                else:
+                    break
+            if 1 <= hashes <= 6 and len(stripped) > hashes and stripped[hashes] == " ":
+                if current:
+                    blocks.append("".join(current))
+                    current = []
+
+        current.append(line)
 
     if current:
-        sections.append("".join(current))
+        blocks.append("".join(current))
 
-    return sections
+    return blocks
+
+
+def _word_count(text: str) -> int:
+    return len(text.split())
+
+
+def _merge_small_blocks(blocks: list[str], soft_limit: int) -> list[str]:
+    """Merge consecutive small blocks until the combined word count exceeds *soft_limit*."""
+    if not blocks:
+        return blocks
+
+    merged: list[str] = []
+    current = blocks[0]
+
+    for block in blocks[1:]:
+        if _word_count(current) + _word_count(block) <= soft_limit:
+            current += block
+        else:
+            merged.append(current)
+            current = block
+
+    merged.append(current)
+    return merged
+
+
+def _split_oversized(chunks: list[str], hard_limit: int) -> list[str]:
+    """Split any chunk exceeding *hard_limit* words at paragraph boundaries (``\\n\\n``)."""
+    result: list[str] = []
+
+    for chunk in chunks:
+        if _word_count(chunk) <= hard_limit:
+            result.append(chunk)
+            continue
+
+        # Split at paragraph boundaries
+        paragraphs = chunk.split("\n\n")
+        current = paragraphs[0]
+
+        for para in paragraphs[1:]:
+            if _word_count(current) + _word_count(para) <= hard_limit:
+                current += "\n\n" + para
+            else:
+                if current.strip():
+                    result.append(current)
+                current = para
+
+        if current.strip():
+            result.append(current)
+
+    return result
+
+
+def _split_markdown_chunks(content: str) -> list[str]:
+    """Split Markdown into translation-friendly chunks respecting document structure."""
+    blocks = _split_at_headings(content)
+    chunks = _merge_small_blocks(blocks, _SOFT_WORD_LIMIT)
+    chunks = _split_oversized(chunks, _HARD_WORD_LIMIT)
+    return chunks
 
 
 def translate_report_to_thai(
@@ -101,19 +181,18 @@ def translate_report_to_thai(
         TimeoutError: If the request exceeds *timeout* seconds.
         KeyError: If the Ollama response has an unexpected shape.
     """
-    word_count = len(report_content.split())
+    chunks = _split_markdown_chunks(report_content)
 
-    if word_count > _SPLIT_WORD_THRESHOLD:
-        sections = _split_by_sections(report_content)
+    if len(chunks) == 1:
+        translated_body = _ollama_translate(
+            chunks[0], model_name, ollama_base_url, timeout
+        )
+    else:
         translated_sections = [
-            _ollama_translate(section, model_name, ollama_base_url, timeout)
-            for section in sections
+            _ollama_translate(chunk, model_name, ollama_base_url, timeout)
+            for chunk in chunks
         ]
         translated_body = "\n\n".join(translated_sections)
-    else:
-        translated_body = _ollama_translate(
-            report_content, model_name, ollama_base_url, timeout
-        )
 
     generated_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     header = (

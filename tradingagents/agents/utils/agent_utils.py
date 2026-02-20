@@ -1,3 +1,5 @@
+import re
+
 from langchain_core.messages import HumanMessage, RemoveMessage
 
 # Import tools from separate utility files
@@ -18,6 +20,18 @@ from tradingagents.agents.utils.news_data_tools import (
     get_insider_transactions,
     get_global_news
 )
+
+def strip_think_tags(text: str) -> str:
+    """Remove <think>...</think> blocks and unwrap <answer>...</answer> tags from LLM output."""
+    # Remove <think>...</think> and their content (including multiline)
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    # Unwrap <answer>...</answer> — keep inner content
+    text = re.sub(r"<answer>\s*", "", text)
+    text = re.sub(r"\s*</answer>", "", text)
+    # Clean up excessive blank lines left behind
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
 
 def create_msg_delete():
     def delete_messages(state):
