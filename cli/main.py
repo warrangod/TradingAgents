@@ -932,9 +932,15 @@ def _handle_thai_translation(final_state: dict, ticker: str, save_path: Path | N
         return
 
     # --- Build source report text ----------------------------------------
-    # Re-use the in-memory final_report assembled by message_buffer so we
-    # don't need to re-read the file from disk.
-    report_text = message_buffer.final_report
+    # Prefer reading complete_report.md that was just saved (guaranteed full
+    # content).  Fall back to the in-memory final_report if not saved.
+    report_text: str | None = None
+    if save_path is not None:
+        saved_report = save_path / "complete_report.md"
+        if saved_report.exists():
+            report_text = saved_report.read_text(encoding="utf-8")
+    if not report_text:
+        report_text = message_buffer.final_report
     if not report_text:
         console.print("[yellow]No report content available to translate.[/yellow]")
         return
@@ -951,14 +957,14 @@ def _handle_thai_translation(final_state: dict, ticker: str, save_path: Path | N
                 model_name=model_name,
                 ticker=ticker,
             )
+    except TimeoutError:
+        console.print("[yellow]Translation timed out. Skipping.[/yellow]")
+        return
     except OSError as exc:
         console.print(
             f"[red]Error: Cannot reach Ollama at localhost:11434. "
             f"Skipping translation.\n({exc})[/red]"
         )
-        return
-    except TimeoutError:
-        console.print("[yellow]Translation timed out. Skipping.[/yellow]")
         return
     except (KeyError, IndexError, ValueError) as exc:
         console.print(

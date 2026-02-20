@@ -49,7 +49,13 @@ def _ollama_translate(
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         data = json.loads(resp.read())
 
-    return data["choices"][0]["message"]["content"]
+    content = data["choices"][0]["message"]["content"]
+    if not content or not content.strip():
+        raise ValueError(
+            f"Ollama returned empty content for model '{model_name}'. "
+            f"finish_reason={data['choices'][0].get('finish_reason')!r}"
+        )
+    return content
 
 
 def _split_by_sections(content: str) -> list[str]:
