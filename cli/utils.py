@@ -1,7 +1,22 @@
 import questionary
+import urllib.request
+import json
 from typing import List, Optional, Tuple, Dict
 
 from cli.models import AnalystType
+
+
+def _get_ollama_models(base_url: str = "http://localhost:11434") -> List[Tuple[str, str]]:
+    """Fetch installed Ollama model names from the local server."""
+    try:
+        with urllib.request.urlopen(f"{base_url}/api/tags", timeout=3) as resp:
+            data = json.loads(resp.read())
+        models = data.get("models", [])
+        if not models:
+            return [("(no models found)", "")]
+        return [(m["name"], m["name"]) for m in models]
+    except Exception:
+        return [("(could not reach Ollama — is it running?)", "")]
 
 ANALYST_ORDER = [
     ("Market Analyst", AnalystType.MARKET),
@@ -155,18 +170,18 @@ def select_shallow_thinking_agent(provider) -> str:
             ("NVIDIA Nemotron 3 Nano 30B (free)", "nvidia/nemotron-3-nano-30b-a3b:free"),
             ("Z.AI GLM 4.5 Air (free)", "z-ai/glm-4.5-air:free"),
         ],
-        "ollama": [
-            ("Qwen3:latest (8B, local)", "qwen3:latest"),
-            ("GPT-OSS:latest (20B, local)", "gpt-oss:latest"),
-            ("GLM-4.7-Flash:latest (30B, local)", "glm-4.7-flash:latest"),
-        ],
     }
+
+    if provider.lower() == "ollama":
+        options = _get_ollama_models()
+    else:
+        options = SHALLOW_AGENT_OPTIONS.get(provider.lower(), [])
 
     choice = questionary.select(
         "Select Your [Quick-Thinking LLM Engine]:",
         choices=[
             questionary.Choice(display, value=value)
-            for display, value in SHALLOW_AGENT_OPTIONS[provider.lower()]
+            for display, value in options
         ],
         instruction="\n- Use arrow keys to navigate\n- Press Enter to select",
         style=questionary.Style(
@@ -223,18 +238,18 @@ def select_deep_thinking_agent(provider) -> str:
             ("Z.AI GLM 4.5 Air (free)", "z-ai/glm-4.5-air:free"),
             ("NVIDIA Nemotron 3 Nano 30B (free)", "nvidia/nemotron-3-nano-30b-a3b:free"),
         ],
-        "ollama": [
-            ("GLM-4.7-Flash:latest (30B, local)", "glm-4.7-flash:latest"),
-            ("GPT-OSS:latest (20B, local)", "gpt-oss:latest"),
-            ("Qwen3:latest (8B, local)", "qwen3:latest"),
-        ],
     }
+
+    if provider.lower() == "ollama":
+        options = _get_ollama_models()
+    else:
+        options = DEEP_AGENT_OPTIONS.get(provider.lower(), [])
 
     choice = questionary.select(
         "Select Your [Deep-Thinking LLM Engine]:",
         choices=[
             questionary.Choice(display, value=value)
-            for display, value in DEEP_AGENT_OPTIONS[provider.lower()]
+            for display, value in options
         ],
         instruction="\n- Use arrow keys to navigate\n- Press Enter to select",
         style=questionary.Style(
