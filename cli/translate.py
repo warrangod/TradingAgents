@@ -4,7 +4,7 @@ import json
 import urllib.request
 import urllib.error
 import datetime
-from typing import Optional
+from typing import Callable, Optional
 
 TRANSLATION_SYSTEM_PROMPT = (
     "You are a professional financial translator specializing in Thai language.\n"
@@ -20,8 +20,8 @@ TRANSLATION_SYSTEM_PROMPT = (
     ' "bearish", "P/E ratio") may be kept in English.'
 )
 
-_SOFT_WORD_LIMIT = 2000  # merge small blocks up to this
-_HARD_WORD_LIMIT = 4000  # force-split blocks exceeding this
+_SOFT_WORD_LIMIT = 600  # merge small blocks up to this
+_HARD_WORD_LIMIT = 1200  # force-split blocks exceeding this
 
 
 def _ollama_translate(
@@ -163,6 +163,7 @@ def translate_report_to_thai(
     ticker: str,
     ollama_base_url: str = "http://localhost:11434",
     timeout: int = 180,
+    progress_callback: Optional[Callable[[int, int], None]] = None,
 ) -> str:
     """Translate a Markdown report to Thai using a local Ollama model.
 
@@ -172,6 +173,8 @@ def translate_report_to_thai(
         ticker: Ticker symbol, used in the Thai header.
         ollama_base_url: Base URL of the Ollama server.
         timeout: Request timeout in seconds per API call.
+        progress_callback: Optional callable invoked after each chunk with
+            ``(current_chunk, total_chunks)`` so the caller can display progress.
 
     Returns:
         Translated Markdown string in Thai, with a localised header.
@@ -182,16 +185,22 @@ def translate_report_to_thai(
         KeyError: If the Ollama response has an unexpected shape.
     """
     chunks = _split_markdown_chunks(report_content)
+    total = len(chunks)
 
-    if len(chunks) == 1:
+    if total == 1:
+        if progress_callback:
+            progress_callback(1, 1)
         translated_body = _ollama_translate(
             chunks[0], model_name, ollama_base_url, timeout
         )
     else:
-        translated_sections = [
-            _ollama_translate(chunk, model_name, ollama_base_url, timeout)
-            for chunk in chunks
-        ]
+        translated_sections: list[str] = []
+        for idx, chunk in enumerate(chunks, 1):
+            translated_sections.append(
+                _ollama_translate(chunk, model_name, ollama_base_url, timeout)
+            )
+            if progress_callback:
+                progress_callback(idx, total)
         translated_body = "\n\n".join(translated_sections)
 
     generated_at = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")

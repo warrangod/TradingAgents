@@ -25,6 +25,8 @@ def strip_think_tags(text: str) -> str:
     """Remove <think>...</think> blocks and unwrap <answer>...</answer> tags from LLM output."""
     # Remove <think>...</think> and their content (including multiline)
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL)
+    # Remove orphaned </think> tags (no matching <think>)
+    text = re.sub(r"</think>", "", text)
     # Unwrap <answer>...</answer> — keep inner content
     text = re.sub(r"<answer>\s*", "", text)
     text = re.sub(r"\s*</answer>", "", text)

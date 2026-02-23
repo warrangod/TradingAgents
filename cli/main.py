@@ -964,11 +964,18 @@ def _handle_thai_translation(final_state: dict, ticker: str, save_path: Path | N
         with console.status(
             f"[cyan]Translating report to Thai using [bold]{model_name}[/bold]...[/cyan]",
             spinner="dots",
-        ):
+        ) as status:
+            def _progress(current: int, total: int) -> None:
+                status.update(
+                    f"[cyan]Translating chunk {current}/{total} "
+                    f"using [bold]{model_name}[/bold]...[/cyan]"
+                )
+
             translated = translate_report_to_thai(
                 report_content=report_text,
                 model_name=model_name,
                 ticker=ticker,
+                progress_callback=_progress,
             )
     except TimeoutError:
         console.print("[yellow]Translation timed out. Skipping.[/yellow]")
