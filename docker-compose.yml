@@ -1,0 +1,15 @@
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    container_name: tradingagents-app
+    stdin_open: true
+    tty: true
+    env_file: .env
+    restart: unless-stopped
+    network_mode: "host"
+    volumes:
+      - ./tradingagents/dataflows/data_cache:/app/tradingagents/dataflows/data_cache
+      - ./results:/app/results
+      - ./reports:/app/reports

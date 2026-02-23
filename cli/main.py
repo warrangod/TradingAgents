@@ -593,7 +593,10 @@ def get_user_selections():
 
 def get_ticker():
     """Get ticker symbol from user input."""
-    return typer.prompt("", default="SPY")
+    raw = typer.prompt("", default="SPY")
+    # Strip non-ASCII characters (e.g. leftover Thai input from keyboard switching)
+    cleaned = raw.encode("ascii", errors="ignore").decode("ascii").strip().upper()
+    return cleaned if cleaned else "SPY"
 
 
 def get_analysis_date():
