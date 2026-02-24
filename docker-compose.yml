@@ -16,9 +16,12 @@ services:
       - ./reports:/app/reports
 
   ttyd:
-    image: ghcr.io/tsl0922/ttyd:latest
+    image: docker:cli
     container_name: tradingagents-ttyd
-    command: ttyd -W -t fontSize=16 -t theme=dark docker exec -it tradingagents-app tradingagents
+    command: >
+      sh -c "apk add --no-cache ttyd
+      && exec ttyd -W -t fontSize=16 -t theme=dark
+      docker exec -it tradingagents-app tradingagents"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on:

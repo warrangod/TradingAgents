@@ -1,3 +1,4 @@
+import os
 import questionary
 import urllib.request
 import json
@@ -6,8 +7,10 @@ from typing import List, Optional, Tuple, Dict
 from cli.models import AnalystType
 
 
-def _get_ollama_models(base_url: str = "http://localhost:11434") -> List[Tuple[str, str]]:
+def _get_ollama_models(base_url: str = None) -> List[Tuple[str, str]]:
     """Fetch installed Ollama model names from the local server."""
+    if base_url is None:
+        base_url = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
     try:
         with urllib.request.urlopen(f"{base_url}/api/tags", timeout=3) as resp:
             data = json.loads(resp.read())
@@ -276,7 +279,7 @@ def select_llm_provider() -> tuple[str, str]:
         ("Anthropic", "https://api.anthropic.com/"),
         ("xAI", "https://api.x.ai/v1"),
         ("Openrouter", "https://openrouter.ai/api/v1"),
-        ("Ollama", "http://localhost:11434/v1"),
+        ("Ollama", os.environ.get("OLLAMA_HOST", "http://localhost:11434") + "/v1"),
     ]
     
     choice = questionary.select(

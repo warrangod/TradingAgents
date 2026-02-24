@@ -1,6 +1,7 @@
 """Thai language translation of analysis reports via a local Ollama model."""
 
 import json
+import os
 import urllib.request
 import urllib.error
 import datetime
@@ -161,7 +162,7 @@ def translate_report_to_thai(
     report_content: str,
     model_name: str,
     ticker: str,
-    ollama_base_url: str = "http://localhost:11434",
+    ollama_base_url: str = None,
     timeout: int = 180,
     progress_callback: Optional[Callable[[int, int], None]] = None,
 ) -> str:
@@ -184,6 +185,8 @@ def translate_report_to_thai(
         TimeoutError: If the request exceeds *timeout* seconds.
         KeyError: If the Ollama response has an unexpected shape.
     """
+    if ollama_base_url is None:
+        ollama_base_url = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
     chunks = _split_markdown_chunks(report_content)
     total = len(chunks)
 

@@ -985,7 +985,7 @@ def _handle_thai_translation(final_state: dict, ticker: str, save_path: Path | N
         return
     except OSError as exc:
         console.print(
-            f"[red]Error: Cannot reach Ollama at localhost:11434. "
+            f"[red]Error: Cannot reach Ollama. "
             f"Skipping translation.\n({exc})[/red]"
         )
         return
