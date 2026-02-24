@@ -8,8 +8,27 @@ services:
     tty: true
     env_file: .env
     restart: unless-stopped
-    network_mode: "host"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./tradingagents/dataflows/data_cache:/app/tradingagents/dataflows/data_cache
       - ./results:/app/results
       - ./reports:/app/reports
+
+  ttyd:
+    image: ghcr.io/tsl0922/ttyd:latest
+    container_name: tradingagents-ttyd
+    command: ttyd -W -t fontSize=16 -t theme=dark docker exec -it tradingagents-app tradingagents
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: tradingagents-tunnel
+    command: tunnel --no-autoupdate --url http://ttyd:7681
+    depends_on:
+      - ttyd
+    restart: unless-stopped
