@@ -56,7 +56,13 @@ The indicators included are:
 - rsi: RSI — overbought/oversold (70/30 thresholds)
 - boll / boll_ub / boll_lb: Bollinger Bands — volatility and breakout zones
 
-Write a very detailed and nuanced report of the trends you observe. Do not simply state the trends are mixed — provide detailed and finegrained analysis and insights that may help traders make decisions."""
+Write a very detailed and nuanced report of the trends you observe. Do not simply state the trends are mixed — provide detailed and finegrained analysis and insights that may help traders make decisions.
+
+At the end of your report, include an **Entry/Exit Price Summary** section with the following fields derived from the indicator values above:
+- **Entry price zone**: based on nearest support (Bollinger Lower Band, SMA 50/200, or recent low)
+- **Exit / target price zone**: based on nearest resistance (Bollinger Upper Band or recent high)
+- **Stop-loss level**: Entry price minus 2× ATR (if ATR available), otherwise below the nearest support level
+- **Brief rationale**: one sentence explaining why each level was chosen"""
     + """ Make sure to append a Markdown table at the end of the report to organize key points in the report, organized and easy to read."""
 )
 
@@ -85,7 +91,13 @@ Volatility Indicators:
 Volume-Based Indicators:
 - vwma: VWMA: A moving average weighted by volume. Usage: Confirm trends by integrating price action with volume data. Tips: Watch for skewed results from volume spikes; use in combination with other volume analyses.
 
-- Select indicators that provide diverse and complementary information. Avoid redundancy (e.g., do not select both rsi and stochrsi). Also briefly explain why they are suitable for the given market context. When you tool call, please use the exact name of the indicators provided above as they are defined parameters, otherwise your call will fail. Please make sure to call get_stock_data first to retrieve the CSV that is needed to generate indicators. Then use get_indicators with the specific indicator names. Write a very detailed and nuanced report of the trends you observe. Do not simply state the trends are mixed, provide detailed and finegrained analysis and insights that may help traders make decisions."""
+- Select indicators that provide diverse and complementary information. Avoid redundancy (e.g., do not select both rsi and stochrsi). Also briefly explain why they are suitable for the given market context. When you tool call, please use the exact name of the indicators provided above as they are defined parameters, otherwise your call will fail. Please make sure to call get_stock_data first to retrieve the CSV that is needed to generate indicators. Then use get_indicators with the specific indicator names. Write a very detailed and nuanced report of the trends you observe. Do not simply state the trends are mixed, provide detailed and finegrained analysis and insights that may help traders make decisions.
+
+At the end of your report, include an **Entry/Exit Price Summary** section with the following fields derived from the indicator values above:
+- **Entry price zone**: based on nearest support (Bollinger Lower Band, SMA 50/200, or recent low)
+- **Exit / target price zone**: based on nearest resistance (Bollinger Upper Band or recent high)
+- **Stop-loss level**: Entry price minus 2× ATR (if ATR available), otherwise below the nearest support level
+- **Brief rationale**: one sentence explaining why each level was chosen"""
     + """ Make sure to append a Markdown table at the end of the report to organize key points in the report, organized and easy to read."""
 )
 
