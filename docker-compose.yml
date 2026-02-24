@@ -13,7 +13,7 @@ services:
     volumes:
       - ./tradingagents/dataflows/data_cache:/app/tradingagents/dataflows/data_cache
       - ./results:/app/results
-      - ./reports:/app/reports
+      - /fs2/tor_project/tradingagents/reports:/app/reports
 
   ttyd:
     image: docker:cli
